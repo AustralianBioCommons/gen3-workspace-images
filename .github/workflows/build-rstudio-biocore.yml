@@ -2,14 +2,37 @@ name: Build and Push rstudio-biocore
 
 on:
   workflow_dispatch: # manually trigger
+  pull_request:
+    paths:
+      - "Dockerfile.biocore"
+      - "rserver.conf"
+      - "rstudio_activity_proxy.py"
+      - "services/**"
+      - "tests/**"
+      - ".github/workflows/build-rstudio-biocore.yml"
   push:
     branches: [main]
     paths:
       - "Dockerfile.biocore"
+      - "rserver.conf"
+      - "rstudio_activity_proxy.py"
+      - "services/**"
+      - "tests/**"
       - ".github/workflows/build-rstudio-biocore.yml"
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Test activity reporting
+        run: python3 -m unittest discover -s tests -v
+
   build:
+    if: github.event_name != 'pull_request'
+    needs: test
     runs-on: ubuntu-latest
 
     permissions:

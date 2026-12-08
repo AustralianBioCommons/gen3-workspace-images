@@ -1,0 +1,16 @@
+#!/usr/bin/with-contenv bash
+chmod 644 /etc/passwd /etc/group 2>/dev/null || true
+
+if [[ -f /etc/environment ]]; then
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && export "$line"
+  done < /etc/environment
+fi
+
+cp /etc/rstudio/rserver.conf /etc/rstudio/rserver.conf.bak
+grep -v -e '^www-frame-origin=' -e '^www-root-path=' \
+  /etc/rstudio/rserver.conf.bak > /etc/rstudio/rserver.conf
+echo "www-frame-origin=${WWW_FRAME_ORIGIN:-same}" >> /etc/rstudio/rserver.conf
+echo "www-root-path=${WWW_ROOT_PATH:-/}" >> /etc/rstudio/rserver.conf
+
+exec /usr/lib/rstudio-server/bin/rserver --server-daemonize 0
