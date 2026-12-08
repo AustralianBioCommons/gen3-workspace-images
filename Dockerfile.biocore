@@ -68,6 +68,9 @@ ENV LD_LIBRARY_PATH=/usr/local/lib/R/lib
 
 # RStudio config (OSS)
 COPY rserver.conf /etc/rstudio/rserver.conf
+COPY rstudio_activity_proxy.py /usr/local/bin/rstudio_activity_proxy.py
+COPY services/ /etc/services.d/
+RUN chmod 755 /usr/local/bin/rstudio_activity_proxy.py /etc/services.d/*/run
 
 # Stable IDs; writable HOME/PVC (idempotent)
 ENV USER=rstudio HOME=/home/rstudio
@@ -96,18 +99,3 @@ RUN find /usr/local/lib/R -type d -exec chmod 755 {} \; && \
     find /usr/local/lib/R/bin -type f -exec chmod 755 {} \; && \
     find /usr/local/bin -type f -name "R*" -exec chmod 755 {} \; && \
     chmod 644 /etc/profile /etc/passwd /etc/group
-
-# Startup script - THIS RUNS AT CONTAINER START
-RUN echo '#!/usr/bin/with-contenv bash \
-          \n# Fix permissions that might get reset \
-          \nchmod 644 /etc/passwd /etc/group 2>/dev/null || true \
-          \n## load /etc/environment vars first: \
-          \n for line in $( cat /etc/environment ) ; do export $line ; done \
-          \n cp /etc/rstudio/rserver.conf /etc/rstudio/rserver.conf.bak \
-          \n cat /etc/rstudio/rserver.conf.bak | grep -v www-frame-origin | grep -v www-root-path > /etc/rstudio/rserver.conf \
-          \n echo www-frame-origin=${WWW_FRAME_ORIGIN} >> /etc/rstudio/rserver.conf \
-          \n echo www-root-path=${WWW_ROOT_PATH} >> /etc/rstudio/rserver.conf \
-          \n exec /usr/lib/rstudio-server/bin/rserver --server-daemonize 0' \
-          > /etc/services.d/rstudio/run
-
-EXPOSE 8787
